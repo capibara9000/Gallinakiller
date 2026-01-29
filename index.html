@@ -25,7 +25,10 @@
             background: #050505;
             font-family: 'Orbitron', sans-serif;
             color: white;
+            color: white;
             user-select: none;
+            touch-action: none;
+            /* Prevent browser zoom/scroll */
         }
 
         #game-container {
@@ -317,6 +320,12 @@
                 <div class="stat-label">SCORE</div>
                 <div id="score" class="stat-value">000000</div>
             </div>
+
+            <div id="fs-btn" class="stat-box" style="cursor: pointer; pointer-events: auto; border-color: #fff;">
+                <div class="stat-label">SCREEN</div>
+                <div class="stat-value" style="font-size: 20px;">⛶</div>
+            </div>
+
             <div class="stat-box" style="border-color: var(--neon-pink);">
                 <div class="stat-label">LIVES</div>
                 <div id="lives" class="stat-value">❤❤❤</div>
@@ -807,22 +816,51 @@
         }
 
         function resize() {
-            // Force a fixed high resolution width for game calculation
-            // This ensures 1 game unit = 1 pixel at ~1366 width. 
-            // On mobile (smaller screen), 1366px will be scaled down by CSS, making elements look small (Zoomed OUT).
-            const isMobile = window.innerWidth <= 900;
-            const targetWidth = isMobile ? 1280 : window.innerWidth;
+            // UNIVERSAL SCALING STRATEGY
+            // Fix internal logical height to a "PC-like" value (e.g., 900px).
+            // Calculate width based on device aspect ratio.
+            // This ensures consistent vertical gameplay space (ship to enemy distance) on ALL devices.
+            // visual elements will be scaled down by CSS to fit the physical screen.
+            const LOGICAL_HEIGHT = 900;
             const aspect = window.innerWidth / window.innerHeight;
 
-            canvas.width = targetWidth;
-            canvas.height = targetWidth / aspect;
+            canvas.height = LOGICAL_HEIGHT;
+            canvas.width = LOGICAL_HEIGHT * aspect;
 
-            if (player) player.y = canvas.height - 150;
+            if (player) {
+                player.y = canvas.height - 150;
+                // Clamp player to new width to prevent being off-screen
+                if (player.x > canvas.width - player.w) player.x = canvas.width / 2 - player.w / 2;
+            }
         }
 
         window.addEventListener('resize', resize);
         window.addEventListener('keydown', e => keys[e.key] = true);
+        window.addEventListener('resize', resize);
+        window.addEventListener('keydown', e => keys[e.key] = true);
         window.addEventListener('keyup', e => keys[e.key] = false);
+
+        // FULLSCREEN LOGIC
+        const fsBtn = document.getElementById('fs-btn');
+        fsBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        });
+        // También permitir tocar en el botón en móvil
+        fsBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Evitar doble disparo click/touch
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }, { passive: false });
+
 
         startBtn.onclick = () => {
             if (audioCtx.state === 'suspended') audioCtx.resume();
